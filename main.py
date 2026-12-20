@@ -174,6 +174,8 @@ Examples:
     parser.add_argument('--debug', action='store_true', help='Run source file with interactive step-debugger')
     parser.add_argument('--emit-c', action='store_true', help='Transpile source file to C source code')
     parser.add_argument('--build', action='store_true', help='Compile source file to native executable with C backend')
+    parser.add_argument('--gc-stress', action='store_true', help='Enable C GC stress mode (collect on every allocation)')
+    parser.add_argument('--gc-debug', action='store_true', help='Enable C GC debug logging to stderr')
     parser.add_argument('--version', action='version', version='Simple Compiler 0.2.0')
 
     args = parser.parse_args()
@@ -223,7 +225,13 @@ Examples:
             sys.exit(1)
     elif args.build:
         try:
-            out_bin = compiler.build_native(args.file, args.output, optimize=optimize)
+            out_bin = compiler.build_native(
+                args.file,
+                args.output,
+                optimize=optimize,
+                gc_stress=args.gc_stress,
+                gc_debug=args.gc_debug,
+            )
             print(f"Built native executable: {out_bin}")
         except CompilerError as e:
             print(f"Error: {e}", file=sys.stderr)

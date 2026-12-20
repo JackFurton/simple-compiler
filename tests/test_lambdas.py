@@ -75,7 +75,7 @@ class TestLambdasAndHigherOrderFunctions(unittest.TestCase):
         print add5(3);
         print add10(3);
         """
-        out = self._run_all_backends(code, test_c=False)
+        out = self._run_all_backends(code, test_c=True)
         self.assertEqual(out, ["8", "13"])
 
     def test_map_builtin(self):

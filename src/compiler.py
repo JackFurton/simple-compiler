@@ -185,7 +185,16 @@ class Compiler:
         except Exception as e:
             raise CompilerError(f"Failed to write C file '{output_c_filename}': {e}")
 
-    def build_native(self, source_filename: str, output_binary: Optional[str] = None, optimize: bool = True, cc: Optional[str] = None) -> str:
+    def build_native(
+        self,
+        source_filename: str,
+        output_binary: Optional[str] = None,
+        optimize: bool = True,
+        cc: Optional[str] = None,
+        gc_stress: bool = False,
+        gc_debug: bool = False,
+        extra_cflags: Optional[List[str]] = None,
+    ) -> str:
         import subprocess
         import shutil
 
@@ -200,8 +209,16 @@ class Compiler:
         if output_binary is None:
             output_binary = str(p.with_suffix(''))
 
+        cmd = [compiler_cmd, c_file, "-o", output_binary, "-lm"]
+        if gc_stress:
+            cmd.append("-DGC_STRESS")
+        if gc_debug:
+            cmd.append("-DGC_DEBUG")
+        if extra_cflags:
+            cmd.extend(extra_cflags)
+
         try:
-            res = subprocess.run([compiler_cmd, c_file, "-o", output_binary, "-lm"], capture_output=True, text=True)
+            res = subprocess.run(cmd, capture_output=True, text=True)
             if res.returncode != 0:
                 raise CompilerError(f"C compilation failed:\n{res.stderr}")
             return output_binary

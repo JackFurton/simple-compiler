@@ -1,3 +1,4 @@
+import gc as py_gc
 import math
 import os
 import random
@@ -80,5 +81,25 @@ def get_stdlib_functions() -> Dict[str, Callable]:
     # --- System & Environment ---
     functions['sleep'] = lambda seconds: time.sleep(float(seconds))
     functions['env'] = lambda key, default=None: os.environ.get(str(key), default)
+
+    # --- Garbage Collector Helpers ---
+    def _gc_collect() -> int:
+        return py_gc.collect()
+
+    def _gc_stats() -> Dict[str, int]:
+        stats = py_gc.get_stats()
+        collections = sum(s.get('collections', 0) for s in stats)
+        collected = sum(s.get('collected', 0) for s in stats)
+        return {
+            'live_objects': len(py_gc.get_objects()),
+            'bytes_allocated': 0,
+            'next_gc': 0,
+            'collections': collections,
+            'total_allocations': 0,
+            'total_freed': collected,
+        }
+
+    functions['gc'] = _gc_collect
+    functions['gc_stats'] = _gc_stats
 
     return functions

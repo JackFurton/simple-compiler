@@ -1,0 +1,60 @@
+// Native C Runtime v2 Demo: Lexical Closures, Dynamic Hash Tables & Mark-and-Sweep GC
+// Build & run natively:
+//   python3 main.py --build examples/gc_and_closures_native.lang -o gc_demo && ./gc_demo
+// Try with GC debug logging:
+//   python3 main.py --build --gc-debug examples/gc_and_closures_native.lang -o gc_demo && ./gc_demo
+
+print "=== 1. Stateful Closures & Shared Upvalues ===";
+
+fn make_bank(owner, initial) {
+    let balance = initial;
+    let history = [];
+
+    fn deposit(amt) {
+        balance += amt;
+        append(history, "+${amt}");
+        return balance;
+    }
+
+    fn withdraw(amt) {
+        if (amt > balance) {
+            throw "Insufficient funds for ${owner}";
+        }
+        balance -= amt;
+        append(history, "-${amt}");
+        return balance;
+    }
+
+    fn summary() {
+        return "${owner}: balance=${balance}, ops=${len(history)}";
+    }
+
+    return {"deposit": deposit, "withdraw": withdraw, "summary": summary};
+}
+
+let acct = make_bank("Ada", 100);
+acct["deposit"](50);
+acct["withdraw"](30);
+print acct["summary"]();
+
+print "";
+print "=== 2. Cyclic Garbage Collection ===";
+
+fn allocate_cycle_batch(count) {
+    let i = 0;
+    while (i < count) {
+        let a = [i, "node_a_${i}"];
+        let b = [i, "node_b_${i}"];
+        append(a, b);
+        append(b, a);
+        i += 1;
+    }
+}
+
+allocate_cycle_batch(1000);
+let freed = gc();
+let stats = gc_stats();
+print "Manual gc() freed: ${freed} objects";
+print "Total collections: ${stats["collections"]}";
+print "Total freed:       ${stats["total_freed"]}";
+print "Live objects now:  ${stats["live_objects"]}";
