@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 c_vm/lang_vm
 c_vm/lang_vm_asan
+*.dSYM/
