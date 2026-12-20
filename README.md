@@ -11,8 +11,9 @@ flowchart TD
     Parser --> Optimizer["AST Optimizer"]
     Optimizer --> Bytecode["Bytecode Compiler"]
     Optimizer --> CTranspiler["C Transpiler"]
-    Bytecode --> VM["Stack Virtual Machine"]
-    CTranspiler --> Native["Native Executable (GCC / Clang)"]
+    Bytecode --> VM["Python Stack VM"]
+    Bytecode --> CVM["Native C Bytecode VM (c_vm)"]
+    CTranspiler --> Native["Native Executable (GCC / Clang + GC)"]
 ```
 
 ## Quick Start
@@ -21,19 +22,23 @@ flowchart TD
 # Start the interactive REPL
 python3 main.py
 
-# Run a source program
+# Run a source program (Python VM)
 python3 main.py examples/fibonacci.lang
 
-# Compile to standalone bytecode (.langc)
+# Compile to standalone bytecode (.langc) and run on Python VM or Native C VM
 python3 main.py -c examples/fibonacci.lang
 python3 main.py examples/fibonacci.langc
+python3 main.py --c-vm examples/fibonacci.langc
 
-# Build standalone native executable via C backend
-python3 main.py --build examples/native_demo.lang -o demo
+# Build standalone native executable via C backend (with closures & Mark-and-Sweep GC)
+python3 main.py --build examples/gc_and_closures_native.lang -o demo
 ./demo
 
 # Run with interactive step-debugger
 python3 main.py --debug examples/debugger_demo.lang
+
+# Run the 4-way execution engine benchmark showdown
+python3 benchmarks/run_benchmarks.py
 ```
 
 ## Language at a Glance
@@ -87,10 +92,12 @@ try {
 }
 ```
 
-## Testing
+## Testing & Benchmarks
 
 Run the test suite across all compiler components:
 
 ```bash
 python3 tests/run_tests.py
 ```
+
+See [benchmarks/README.md](benchmarks/README.md) for the 4-way execution engine benchmark results (Interpreter vs Python VM vs Native C VM vs AOT C).

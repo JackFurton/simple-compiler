@@ -328,15 +328,12 @@ class BytecodeCompiler(ASTVisitor):
 
         self.compile_statement(node.then_branch)
 
+        else_jump = self.emit_jump(OpCode.OP_JUMP, node.line)
+        self.patch_jump(then_jump)
+        self.emit_opcode(OpCode.OP_POP, node.line)  # Pop condition if falsy
         if node.else_branch:
-            else_jump = self.emit_jump(OpCode.OP_JUMP, node.line)
-            self.patch_jump(then_jump)
-            self.emit_opcode(OpCode.OP_POP, node.line)  # Pop condition if falsy
             self.compile_statement(node.else_branch)
-            self.patch_jump(else_jump)
-        else:
-            self.patch_jump(then_jump)
-            self.emit_opcode(OpCode.OP_POP, node.line)  # Pop condition if falsy
+        self.patch_jump(else_jump)
 
     def _emit_loop_cleanup(self, loop_ctx: LoopContext, line: int) -> None:
         for _ in range(self.try_depth - loop_ctx.try_depth):

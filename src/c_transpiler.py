@@ -599,6 +599,10 @@ class CTranspiler(ASTVisitor):
         main_lines.append("int main(int argc, char** argv) {")
         self.indent_level = 1
         main_lines.append(f"{self.indent()}(void)argc; (void)argv;")
+        main_lines.append("#ifdef BENCH_TIME")
+        main_lines.append(f"{self.indent()}struct timespec _bench_t0, _bench_t1;")
+        main_lines.append(f"{self.indent()}clock_gettime(CLOCK_MONOTONIC, &_bench_t0);")
+        main_lines.append("#endif")
         main_lines.append(f"{self.indent()}int _main_tm = _gc_temp_top;")
 
         # Register globals as GC roots
@@ -629,6 +633,11 @@ class CTranspiler(ASTVisitor):
                     main_lines.append(f"{self.indent()}{code}")
                     main_lines.append(f"{self.indent()}_gc_temp_top = _main_tm;")
 
+        main_lines.append("#ifdef BENCH_TIME")
+        main_lines.append(f"{self.indent()}clock_gettime(CLOCK_MONOTONIC, &_bench_t1);")
+        main_lines.append(f"{self.indent()}double _bench_ms = ((double)(_bench_t1.tv_sec - _bench_t0.tv_sec) * 1000.0) + ((double)(_bench_t1.tv_nsec - _bench_t0.tv_nsec) * 1e-6);")
+        main_lines.append(f'{self.indent()}fprintf(stderr, "EXEC_MS=%.6f\\n", _bench_ms);')
+        main_lines.append("#endif")
         main_lines.append(f"{self.indent()}gc_shutdown();")
         main_lines.append(f"{self.indent()}return 0;")
         self.indent_level = 0

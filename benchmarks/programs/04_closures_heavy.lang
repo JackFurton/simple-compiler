@@ -1,0 +1,19 @@
+// Benchmark 04: Stateful Closures & Mutable Upvalues
+fn make_accumulator(start, step) {
+    let total = start;
+    fn tick(mult) {
+        total += step * mult;
+        return total;
+    }
+    return tick;
+}
+
+let a = make_accumulator(0, 3);
+let b = make_accumulator(10, 5);
+let res = 0;
+let i = 0;
+while (i < 25000) {
+    res = a(1) + b(2);
+    i += 1;
+}
+print res;

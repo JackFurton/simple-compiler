@@ -1,0 +1,16 @@
+// Benchmark 02: Tight Arithmetic Loop (dispatch & integer ALU throughput)
+fn compute(limit) {
+    let acc = 0;
+    let i = 1;
+    while (i <= limit) {
+        if (i % 3 == 0) {
+            acc += i * 2;
+        } else {
+            acc += i;
+        }
+        i += 1;
+    }
+    return acc;
+}
+
+print compute(100000);

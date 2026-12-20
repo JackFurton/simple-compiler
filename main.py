@@ -174,6 +174,7 @@ Examples:
     parser.add_argument('--debug', action='store_true', help='Run source file with interactive step-debugger')
     parser.add_argument('--emit-c', action='store_true', help='Transpile source file to C source code')
     parser.add_argument('--build', action='store_true', help='Compile source file to native executable with C backend')
+    parser.add_argument('--c-vm', action='store_true', help='Run source or .langc bytecode on the native C bytecode VM')
     parser.add_argument('--gc-stress', action='store_true', help='Enable C GC stress mode (collect on every allocation)')
     parser.add_argument('--gc-debug', action='store_true', help='Enable C GC debug logging to stderr')
     parser.add_argument('--version', action='version', version='Simple Compiler 0.2.0')
@@ -233,6 +234,19 @@ Examples:
                 gc_debug=args.gc_debug,
             )
             print(f"Built native executable: {out_bin}")
+        except CompilerError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+    elif args.c_vm:
+        try:
+            rc = compiler.run_with_c_vm(
+                args.file,
+                optimize=optimize,
+                gc_stress=args.gc_stress,
+                gc_debug=args.gc_debug,
+            )
+            if rc != 0:
+                sys.exit(rc)
         except CompilerError as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)

@@ -1,0 +1,31 @@
+// Benchmark 05: OOP Method Dispatch, Inheritance & Field Mutations
+class Vec2 {
+    init(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+    add_step(dx, dy) {
+        this.x += dx;
+        this.y += dy;
+        return this.x + this.y;
+    }
+}
+
+class ScaledVec2 < Vec2 {
+    init(x, y, scale) {
+        super.init(x, y);
+        this.scale = scale;
+    }
+    step(dx, dy) {
+        return super.add_step(dx * this.scale, dy * this.scale);
+    }
+}
+
+let v = ScaledVec2(1, 2, 2);
+let total = 0;
+let i = 0;
+while (i < 25000) {
+    total = v.step(1, 2);
+    i += 1;
+}
+print total;

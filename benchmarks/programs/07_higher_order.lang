@@ -1,0 +1,13 @@
+// Benchmark 07: Higher-Order Pipeline (map / filter / reduce with closures)
+let nums = [];
+let i = 1;
+while (i <= 4000) {
+    append(nums, i);
+    i += 1;
+}
+
+let factor = 3;
+let evens = filter(fn(x) { return x % 2 == 0; }, nums);
+let scaled = map(fn(x) { return x * factor + 1; }, evens);
+let total = reduce(fn(acc, x) { return acc + x; }, scaled, 0);
+print total;

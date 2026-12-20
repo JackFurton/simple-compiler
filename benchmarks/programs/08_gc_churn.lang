@@ -1,0 +1,15 @@
+// Benchmark 08: Allocation & Cyclic Garbage Collection Churn
+fn churn(rounds) {
+    let checksum = 0;
+    let i = 0;
+    while (i < rounds) {
+        let a = [i, i + 1, "item_" + str(i)];
+        let b = {"id": i, "ref": a};
+        append(a, b);
+        checksum += b["id"];
+        i += 1;
+    }
+    return checksum;
+}
+
+print churn(10000);

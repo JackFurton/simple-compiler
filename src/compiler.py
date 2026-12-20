@@ -225,6 +225,61 @@ class Compiler:
         except FileNotFoundError:
             raise CompilerError(f"C compiler '{compiler_cmd}' not found on system PATH.")
 
+    def ensure_c_vm_built(self, cc: Optional[str] = None) -> str:
+        import subprocess
+        import shutil
+
+        repo_root = Path(__file__).resolve().parent.parent
+        c_vm_src = repo_root / "c_vm" / "lang_vm.c"
+        c_vm_bin = repo_root / "c_vm" / "lang_vm"
+        if not c_vm_src.exists():
+            raise CompilerError(f"Native C VM source not found at {c_vm_src}")
+
+        needs_build = (
+            not c_vm_bin.exists()
+            or c_vm_src.stat().st_mtime > c_vm_bin.stat().st_mtime
+        )
+        if needs_build:
+            compiler_cmd = cc or shutil.which("clang") or shutil.which("gcc") or "cc"
+            res = subprocess.run(
+                [compiler_cmd, "-O3", "-std=c11", str(c_vm_src), "-o", str(c_vm_bin), "-lm"],
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode != 0:
+                raise CompilerError(f"Failed to build native C VM:\n{res.stderr}")
+        return str(c_vm_bin)
+
+    def run_with_c_vm(
+        self,
+        filename: str,
+        optimize: bool = True,
+        gc_stress: bool = False,
+        gc_debug: bool = False,
+        cc: Optional[str] = None,
+    ) -> int:
+        import subprocess
+        import tempfile
+
+        c_vm_bin = self.ensure_c_vm_built(cc=cc)
+        cmd = [c_vm_bin]
+        if gc_stress:
+            cmd.append("--gc-stress")
+        if gc_debug:
+            cmd.append("--gc-debug")
+
+        if filename.endswith('.langc'):
+            cmd.append(filename)
+            res = subprocess.run(cmd)
+            return res.returncode
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            langc_path = str(Path(tmpdir) / "program.langc")
+            self.compile_to_file(filename, langc_path, optimize=optimize)
+            cmd.append(langc_path)
+            res = subprocess.run(cmd)
+            return res.returncode
+
     def get_variables(self) -> Dict[str, Any]:
         return self.vm.globals.copy()
 
