@@ -1,6 +1,10 @@
 #ifndef SIMPLE_RUNTIME_H
 #define SIMPLE_RUNTIME_H
 
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
