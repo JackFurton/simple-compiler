@@ -47,3 +47,34 @@ python3 benchmarks/run_benchmarks.py --runs 5 --filter fib
 python3 benchmarks/run_benchmarks.py --markdown
 python3 benchmarks/run_benchmarks.py --json
 ```
+
+---
+
+# Mini-Accelerator Hardware Benchmarks (CPU SIMD vs Apple Silicon GPU vs Trainium Sim)
+
+Compares the shared lazy Tensor IR + Operator/Epilogue Fusion compiler (`src/accel/`) across:
+
+1. **Scalar C** (`-O2 -fno-tree-vectorize`) — baseline CPU loops
+2. **ARM NEON SIMD C** (`-O3`, explicit `<arm_neon.h>` 4-wide FMA + `64×64` cache-tiled matmul)
+3. **Apple Silicon Metal GPU** (live-compiled `.metal` shaders + `16×16` threadgroup shared-memory tiled matmul + register epilogue fusion)
+4. **Mini-Trainium / NKI Simulator** (explicit HBM ↔ SBUF/PSUM DMA + systolic Tensor Engine + Vector Engine roofline model)
+
+## Hardware Showdown (Apple M5)
+
+| Workload | Ops→Kernels | Scalar C | ARM NEON SIMD | Metal (`Apple M5`) | NEON vs Scalar | Metal vs Scalar | Trainium Sim | AI (FLOP/B) | Roofline |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `fused_ew_2M` | 6→1 | 0.879 ms | 0.255 ms | 0.607 ms | **3.45x** | **1.45x** | 0.066 ms | 0.56 | MEMORY-BOUND |
+| `matmul_512` | 1→1 | 82.08 ms | 4.13 ms | 1.91 ms | **19.9x** | **43.0x** | 0.081 ms | 15.06 | MEMORY-BOUND |
+| `mlp_fused_512` | 3→1 | 82.32 ms | 4.00 ms | 1.91 ms | **20.6x** | **43.1x** | 0.084 ms | 15.07 | MEMORY-BOUND |
+| `mlp_fused_1024` | 3→1 | 1033.8 ms | 41.58 ms | 3.15 ms | **24.9x** | **328x** | 0.639 ms | 15.52 | COMPUTE-BOUND |
+| `softmax_1024x512` | 5→4 | 1.05 ms | 0.893 ms | 0.085 ms | **1.17x** | **12.4x** | 0.027 ms | 0.33 | MEMORY-BOUND |
+
+> Notice `matmul_512` vs `mlp_fused_512` on Metal GPU (`1.91 ms` vs `1.91 ms`): fusing `+ bias` and `relu()` into the matmul register epilogue eliminates the intermediate memory round-trip completely!
+
+```bash
+# Run the interactive walkthrough (IR -> Fusion -> .metal -> Trainium NKI ISA + Roofline)
+python3 examples/accel_demo.py
+
+# Run the live hardware benchmark showdown
+python3 benchmarks/accel_benchmarks.py
+```

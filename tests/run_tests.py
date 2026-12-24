@@ -19,6 +19,7 @@ tests = [
     "test_c_transpiler.py",
     "test_c_runtime_v2.py",
     "test_c_vm.py",
+    "test_accel.py",
     "test_exceptions.py",
     "test_loops_and_ergonomics.py",
     "test_lambdas.py",

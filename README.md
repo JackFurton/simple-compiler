@@ -1,6 +1,6 @@
 # Simple Compiler
 
-A modular compiler and runtime for a procedural scripting language, featuring a stack-based bytecode virtual machine, an ahead-of-time (AOT) C transpiler, and an interactive step-debugger.
+A modular compiler, virtual machine, and mini-accelerator stack — featuring a scripting language with Python/C bytecode VMs, an AOT C transpiler (with closures & Mark-and-Sweep GC), an interactive step-debugger, and a lazy Tensor IR compiler targeting ARM NEON SIMD, Apple Silicon Metal GPUs, and a Trainium-style SRAM/DMA simulator.
 
 ## Architecture
 
@@ -14,6 +14,11 @@ flowchart TD
     Bytecode --> VM["Python Stack VM"]
     Bytecode --> CVM["Native C Bytecode VM (c_vm)"]
     CTranspiler --> Native["Native Executable (GCC / Clang + GC)"]
+
+    Tensor["Lazy Tensor IR (src/accel)"] --> Fusion["Operator & Epilogue Fusion"]
+    Fusion --> NEON["ARM NEON SIMD C"]
+    Fusion --> Metal["Apple Silicon GPU (Metal)"]
+    Fusion --> Trainium["Mini-Trainium SRAM/DMA Sim"]
 ```
 
 ## Quick Start
@@ -37,8 +42,12 @@ python3 main.py --build examples/gc_and_closures_native.lang -o demo
 # Run with interactive step-debugger
 python3 main.py --debug examples/debugger_demo.lang
 
-# Run the 4-way execution engine benchmark showdown
+# Run the Mini-Accelerator demo (Tensor IR -> Fusion -> .metal GPU & Trainium ISA)
+python3 examples/accel_demo.py
+
+# Run the 4-way VM/AOT benchmarks and CPU/SIMD/Metal GPU hardware benchmarks
 python3 benchmarks/run_benchmarks.py
+python3 benchmarks/accel_benchmarks.py
 ```
 
 ## Language at a Glance
@@ -100,4 +109,4 @@ Run the test suite across all compiler components:
 python3 tests/run_tests.py
 ```
 
-See [benchmarks/README.md](benchmarks/README.md) for the 4-way execution engine benchmark results (Interpreter vs Python VM vs Native C VM vs AOT C).
+See [benchmarks/README.md](benchmarks/README.md) for both the 4-way execution engine benchmarks (Interpreter vs Python VM vs Native C VM vs AOT C) and the Mini-Accelerator hardware benchmarks (Scalar C vs ARM NEON SIMD vs Apple Metal GPU vs Trainium Simulator).
